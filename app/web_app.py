@@ -1,0 +1,112 @@
+"""FastAPI web backend with simple mobile-friendly frontend for Bimbelku."""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+import requests
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, validator
+
+from app.attendance_service import record_attendance
+from app.billing_service import create_invoice
+from app.config import storage_settings
+from app.registration_service import register_student
+from app.storage import load_json
+
+app = FastAPI(title="Bimbelku Backend", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class AttendancePayload(BaseModel):
+    student_id: str = Field(..., example="std-001")
+    student_name: str = Field(..., example="Budi")
+    guardian_phone: str = Field(..., example="62812xxxx")
+    branch: str = Field(..., example="Cabang A")
+    class_name: str = Field(..., example="Matematika")
+    status: str = Field(..., example="Hadir")
+    session_time: datetime = Field(..., example="2024-05-18T14:00:00")
+
+
+class InvoicePayload(BaseModel):
+    invoice_number: str = Field(..., example="inv-2024-05-001")
+    student_id: str = Field(..., example="std-001")
+    student_name: str = Field(..., example="Budi")
+    guardian_phone: str = Field(..., example="62812xxxx")
+    branch: str = Field(..., example="Cabang A")
+    amount: float = Field(..., gt=0, example=350000)
+    due_date: datetime = Field(..., example="2024-05-25T23:59:00")
+    payment_link: str | None = Field(None, example="https://contoh-pembayaran.com/pay/inv-2024-05-001")
+
+
+class RegistrationPayload(BaseModel):
+    student_id: str = Field(..., example="std-001")
+    student_name: str = Field(..., example="Budi")
+    guardian_phone: str = Field(..., example="62812xxxx")
+    branch: str = Field(..., example="Cabang A")
+
+    @validator("guardian_phone")
+    def ensure_phone(cls, value: str) -> str:
+        if not value.startswith("62"):
+            raise ValueError("Gunakan format internasional yang dimulai dengan 62")
+        return value
+
+
+@app.get("/api/health")
+def healthcheck() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/api/attendance")
+def create_attendance(payload: AttendancePayload) -> dict[str, Any]:
+    try:
+        return record_attendance(**payload.dict())
+    except requests.RequestException as exc:  # pragma: no cover - network
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/invoices")
+def create_invoice_api(payload: InvoicePayload) -> dict[str, Any]:
+    try:
+        return create_invoice(**payload.dict())
+    except requests.RequestException as exc:  # pragma: no cover - network
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/registrations")
+def create_registration(payload: RegistrationPayload) -> dict[str, Any]:
+    return register_student(**payload.dict())
+
+
+@app.get("/api/summary")
+def summary() -> dict[str, list[dict[str, Any]]]:
+    return {
+        "attendance": load_json(storage_settings.attendance_path()),
+        "invoices": load_json(storage_settings.invoices_path()),
+        "registrations": load_json(storage_settings.registrations_path()),
+        "notification_logs": load_json(storage_settings.logs_path()),
+    }
+
+
+app.mount("/", StaticFiles(directory="static", html=True), name="static")
+
+
+@app.get("/")
+def index() -> FileResponse:
+    return FileResponse("static/index.html")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=8000)

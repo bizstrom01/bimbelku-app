@@ -13,6 +13,23 @@ Contoh implementasi sederhana untuk bimbel multi-cabang yang mencatat presensi, 
    - `ONESENDER_DEVICE_ID`: device ID dari dashboard Onesender.
    - Opsional: `ONESENDER_API_URL` bila endpoint berbeda, `BIMBELKU_DATA_DIR` untuk lokasi penyimpanan file JSON.
 
+### Backend web (FastAPI + Onesender)
+Menjalankan server yang menyediakan REST API dan menyajikan frontend mobile-friendly di `/`:
+
+```bash
+uvicorn app.web_app:app --reload --host 0.0.0.0 --port 8000
+```
+
+Endpoint utama:
+- `POST /api/registrations` – pendaftaran siswa.
+- `POST /api/attendance` – catat presensi & kirim WA ke wali.
+- `POST /api/invoices` – buat tagihan & kirim WA jatuh tempo.
+- `GET /api/summary` – ringkasan presensi, tagihan, registrasi, log notifikasi.
+- `GET /` – frontend HTML responsif untuk input cepat.
+
+### Frontend mobile-friendly
+Halaman `static/index.html` meniru menu aplikasi mobile (Cek Data Saya, Pendaftaran, Presensi, Tagihan, Video/Latihan). Semua form memanggil API backend di `/api`. Bisa diakses via browser desktop/mobile ketika server FastAPI berjalan.
+
 ## Contoh penggunaan CLI
 Script `app/demo.py` menyediakan tiga sub-perintah:
 
