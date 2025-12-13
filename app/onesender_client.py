@@ -24,6 +24,11 @@ def send_whatsapp_message(phone: str, message: str) -> dict[str, Any]:
     ``phone`` should be the recipient's WhatsApp number in international
     format without plus (e.g., ``62812xxxx``), not the Device ID.
 
+    For accounts whose dashboard only shows **Phone number** and not a
+    dedicated Device ID, set ``ONESENDER_PHONE_NUMBER`` (or
+    ``ONESENDER_SENDER_PHONE``); it will be reused as ``device_id`` in the
+    payload to match Onesender's API requirement.
+
     See: https://onesender.net/docs/onesender/api/
     """
 

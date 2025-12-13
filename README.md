@@ -11,6 +11,7 @@ Contoh implementasi sederhana untuk bimbel multi-cabang yang mencatat presensi, 
 3. Atur environment variable Onesender:
    - `ONESENDER_TOKEN`: token API Anda.
    - `ONESENDER_DEVICE_ID`: device ID dari dashboard Onesender. Ini adalah identitas perangkat/nomor WhatsApp yang sudah terdaftar di Onesender; salin nilai **Device ID** dari menu **Devices** di dashboard atau dari kolom `device_id` ketika membuat/menguji pesan di Onesender API playground. **Device ID bukan nomor tujuan pesan.**
+   - **Jika dashboard hanya menampilkan "Phone number" tanpa Device ID**, isi `ONESENDER_PHONE_NUMBER` (atau `ONESENDER_SENDER_PHONE`) dengan nomor pengirim yang tercatat, mis. `6282324523918`. Aplikasi akan otomatis menggunakan nilai ini sebagai `device_id` di payload Onesender.
    - Opsional: `ONESENDER_API_URL` bila endpoint berbeda, `BIMBELKU_DATA_DIR` untuk lokasi penyimpanan file JSON.
    - Endpoint default sudah disesuaikan ke contoh dashboard Onesender: `https://wa5720.oneapi.my.id/api/v1` dan rute pengiriman memakai `/messages`.
 
@@ -19,7 +20,9 @@ Contoh implementasi sederhana untuk bimbel multi-cabang yang mencatat presensi, 
    Contoh memakai data perangkat dari dashboard (sesuaikan dengan milik Anda):
    ```bash
    export ONESENDER_TOKEN="ubc82a4c5b2f4c3.."   # API Key
-   export ONESENDER_DEVICE_ID="752a934f05c3.."    # Device ID
+   # Jika dashboard menampilkan Device ID, gunakan baris di bawah; jika hanya ada Phone number, isi variabel PHONE_NUMBER dan hapus baris DEVICE_ID
+   export ONESENDER_DEVICE_ID="752a934f05c3.."    # Device ID dari dashboard (opsional bila hanya ada Phone number)
+   export ONESENDER_PHONE_NUMBER="6282324523918"  # Pengirim bila dashboard hanya menampilkan Phone number
    export ONESENDER_API_URL="https://wa5720.oneapi.my.id/api/v1"
    ```
 
@@ -87,7 +90,9 @@ Ingin mencoba langsung di GitHub? Ada dua opsi praktis:
   ```bash
   pip install -r requirements.txt
   export ONESENDER_TOKEN="<api_key>"
-  export ONESENDER_DEVICE_ID="<device_id>"
+  # Pilih salah satu: Device ID dari dashboard, atau nomor pengirim jika hanya itu yang tersedia
+  export ONESENDER_DEVICE_ID="<device_id>"       # gunakan bila tersedia
+  export ONESENDER_PHONE_NUMBER="<phone_number>" # gunakan bila dashboard hanya menampilkan Phone number
   uvicorn app.web_app:app --host 0.0.0.0 --port 8000
   ```
 - Buka port 8000 lewat tab **Ports** untuk mengakses frontend mobile-friendly di Codespaces browser.
@@ -100,7 +105,9 @@ Ingin mencoba langsung di GitHub? Ada dua opsi praktis:
   gh codespace ssh -c <codespace-name>
   pip install -r requirements.txt
   export ONESENDER_TOKEN="<api_key>"
-  export ONESENDER_DEVICE_ID="<device_id>"
+  # Pilih salah satu: Device ID dari dashboard, atau nomor pengirim jika hanya itu yang tersedia
+  export ONESENDER_DEVICE_ID="<device_id>"       # gunakan bila tersedia
+  export ONESENDER_PHONE_NUMBER="<phone_number>" # gunakan bila dashboard hanya menampilkan Phone number
   uvicorn app.web_app:app --host 0.0.0.0 --port 8000
   ```
 
@@ -108,7 +115,7 @@ Ingin mencoba langsung di GitHub? Ada dua opsi praktis:
 - Workflow `CI` akan otomatis berjalan pada push/PR dan menjalankan `python -m compileall app` dengan Python 3.11.
 - Untuk menguji pengiriman WA di lingkungan Actions, tambahkan secret repo:
   - `ONESENDER_TOKEN`
-  - `ONESENDER_DEVICE_ID`
+  - Salah satu: `ONESENDER_DEVICE_ID` **atau** `ONESENDER_PHONE_NUMBER`
   - Opsional `ONESENDER_API_URL` & `BIMBELKU_DATA_DIR`
 - Anda bisa menyalin workflow ini dan menambah langkah e2e (mis. menjalankan `uvicorn` + tes integrasi) sesuai kebutuhan.
 

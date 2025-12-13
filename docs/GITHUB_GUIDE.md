@@ -9,7 +9,9 @@ Dokumen ini merangkum cara tercepat menjalankan demo Bimbelku langsung di GitHub
    ```bash
    pip install -r requirements.txt
    export ONESENDER_TOKEN="<api_key>"
-   export ONESENDER_DEVICE_ID="<device_id>"
+   # Pilih salah satu: Device ID (jika dashboard memilikinya) atau Phone number pengirim bila Device ID tidak tersedia
+   export ONESENDER_DEVICE_ID="<device_id>"       # jika dashboard menampilkan Device ID
+   export ONESENDER_PHONE_NUMBER="<phone_number>" # jika dashboard hanya menampilkan Phone number
    uvicorn app.web_app:app --host 0.0.0.0 --port 8000
    ```
 4. Di tab **Ports**, publikasikan port 8000 lalu buka URL yang disediakan untuk memakai frontend mobile-friendly.
@@ -21,7 +23,7 @@ Jika lebih suka terminal lokal:
 3. Masuk ke shell Codespace: `gh codespace ssh -c <codespace-name>`.
 4. Jalankan perintah yang sama seperti langkah GUI untuk instalasi dependensi dan menjalankan server.
 
-> **Apa itu `ONESENDER_DEVICE_ID`?** Ini adalah identitas perangkat/nomor WhatsApp yang sudah Anda daftarkan di Onesender. Buka menu **Devices** pada dashboard Onesender dan salin kolom **Device ID**. Nilai yang sama juga muncul sebagai `device_id` saat mencoba kirim pesan dari API playground Onesender. **Device ID bukan nomor penerima pesan**—nomor penerima tetap nomor WhatsApp wali/orang tua dengan kode negara (contoh `62812xxxx`).
+> **Apa itu `ONESENDER_DEVICE_ID`?** Ini adalah identitas perangkat/nomor WhatsApp yang sudah Anda daftarkan di Onesender. Buka menu **Devices** pada dashboard Onesender dan salin kolom **Device ID**. Pada beberapa akun, dashboard hanya menampilkan kolom **Phone number** tanpa Device ID; dalam kasus ini, isi `ONESENDER_PHONE_NUMBER` (atau `ONESENDER_SENDER_PHONE`) dengan nomor pengirim, dan aplikasi akan memakainya sebagai `device_id`. **Device ID bukan nomor penerima pesan**—nomor penerima tetap nomor WhatsApp wali/orang tua dengan kode negara (contoh `62812xxxx`).
 
 ## 3) GitHub Actions (CI/CD)
 Workflow CI sudah ada di `.github/workflows/ci.yml`.
@@ -29,7 +31,7 @@ Workflow CI sudah ada di `.github/workflows/ci.yml`.
 - Berjalan otomatis pada `push`/`pull_request` dan menjalankan `python -m compileall app` dengan Python 3.11.
 - Untuk menguji pengiriman WhatsApp di pipeline, tambahkan secret repo:
   - `ONESENDER_TOKEN`
-  - `ONESENDER_DEVICE_ID`
+  - Salah satu: `ONESENDER_DEVICE_ID` **atau** `ONESENDER_PHONE_NUMBER`
   - Opsional: `ONESENDER_API_URL`, `BIMBELKU_DATA_DIR`
 - Anda dapat menyalin workflow ini dan menambah langkah integrasi (mis. menjalankan `uvicorn` dengan tes HTTP) sesuai kebutuhan.
 
