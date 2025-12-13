@@ -1,6 +1,6 @@
 # Panduan Menjalankan di GitHub
 
-Dokumen ini merangkum cara tercepat menjalankan demo Bimbelku langsung di GitHub, baik dengan **Codespaces** maupun **GitHub Actions**.
+Dokumen ini merangkum cara tercepat menjalankan demo Bimbelku langsung di GitHub, baik dengan **Codespaces** maupun **GitHub Actions**. Rujukan API Onesender tersedia di [Postman Docs](https://documenter.getpostman.com/view/11282121/Uyr8md8U).
 
 ## 1) Codespaces (GUI)
 1. Buka repositori di GitHub.

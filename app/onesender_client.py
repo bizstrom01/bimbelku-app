@@ -29,7 +29,7 @@ def send_whatsapp_message(phone: str, message: str) -> dict[str, Any]:
     ``ONESENDER_SENDER_PHONE``); it will be reused as ``device_id`` in the
     payload to match Onesender's API requirement.
 
-    See: https://onesender.net/docs/onesender/api/
+    See: https://documenter.getpostman.com/view/11282121/Uyr8md8U
     """
 
     settings = current_settings()

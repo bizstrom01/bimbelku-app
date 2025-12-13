@@ -1,6 +1,6 @@
 # Bimbelku Onesender Demo
 
-Contoh implementasi sederhana untuk bimbel multi-cabang yang mencatat presensi, membuat tagihan, dan mengirim notifikasi WhatsApp via [Onesender](https://onesender.net/docs/onesender/api/).
+Contoh implementasi sederhana untuk bimbel multi-cabang yang mencatat presensi, membuat tagihan, dan mengirim notifikasi WhatsApp via [Onesender](https://documenter.getpostman.com/view/11282121/Uyr8md8U).
 
 ## Menjalankan secara lokal
 1. Pastikan Python 3.11+ tersedia.
