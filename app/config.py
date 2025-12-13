@@ -9,7 +9,8 @@ from dataclasses import dataclass
 class OneSenderSettings:
     """Settings required to talk to the Onesender API."""
 
-    api_url: str = os.getenv("ONESENDER_API_URL", "https://api.onesender.net/v1")
+    # Default to full API base; append /messages in the client.
+    api_url: str = os.getenv("ONESENDER_API_URL", "https://wa5720.oneapi.my.id/api/v1")
     token: str = os.getenv("ONESENDER_TOKEN", "your-token")
     device_id: str = os.getenv("ONESENDER_DEVICE_ID", "your-device-id")
 

@@ -24,7 +24,8 @@ def send_whatsapp_message(phone: str, message: str) -> dict[str, Any]:
     See: https://onesender.net/docs/onesender/api/
     """
 
-    url = f"{onesender_settings.api_url}/message"
+    base = onesender_settings.api_url.rstrip("/")
+    url = f"{base}/messages"
     payload = {
         "device_id": onesender_settings.device_id,
         "message": message,

@@ -12,6 +12,14 @@ Contoh implementasi sederhana untuk bimbel multi-cabang yang mencatat presensi, 
    - `ONESENDER_TOKEN`: token API Anda.
    - `ONESENDER_DEVICE_ID`: device ID dari dashboard Onesender.
    - Opsional: `ONESENDER_API_URL` bila endpoint berbeda, `BIMBELKU_DATA_DIR` untuk lokasi penyimpanan file JSON.
+   - Endpoint default sudah disesuaikan ke contoh dashboard Onesender: `https://wa5720.oneapi.my.id/api/v1` dan rute pengiriman memakai `/messages`.
+
+   Contoh memakai data perangkat dari dashboard (sesuaikan dengan milik Anda):
+   ```bash
+   export ONESENDER_TOKEN="ubc82a4c5b2f4c3.."   # API Key
+   export ONESENDER_DEVICE_ID="752a934f05c3.."    # Device ID
+   export ONESENDER_API_URL="https://wa5720.oneapi.my.id/api/v1"
+   ```
 
 ### Backend web (FastAPI + Onesender)
 Menjalankan server yang menyediakan REST API dan menyajikan frontend mobile-friendly di `/`:
@@ -60,7 +68,7 @@ Perintah ini menampilkan menu teks yang merepresentasikan tile pada screenshot: 
 
 Perintah di atas akan:
 - Menyimpan data ke direktori `.data/` dalam format JSON (presensi, invoice, dan log notifikasi).
-- Mengirim pesan WhatsApp melalui endpoint `/message` Onesender dengan payload `device_id`, `phone`, dan `message`.
+- Mengirim pesan WhatsApp melalui endpoint `/messages` Onesender dengan payload `device_id`, `phone`, dan `message`.
 
 ## Alur yang dicontohkan
 - **Presensi**: record presensi → kirim pesan ke wali/orang tua → log respons API.
