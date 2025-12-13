@@ -14,8 +14,9 @@ from pydantic import BaseModel, Field, validator
 from app.attendance_service import record_attendance
 from app.billing_service import create_invoice
 from app.config import storage_settings
+from app.onesender_client import current_settings, persist_settings
 from app.registration_service import register_student
-from app.storage import load_json
+from app.storage import load_dict, load_json
 
 app = FastAPI(title="Bimbelku Backend", version="1.0.0")
 
@@ -62,6 +63,17 @@ class RegistrationPayload(BaseModel):
         return value
 
 
+class OneSenderConfigPayload(BaseModel):
+    api_url: str | None = Field(None, example="https://wa5720.oneapi.my.id/api/v1/messages")
+    token: str | None = Field(None, alias="api_key", example="your-api-key")
+    device_id: str | None = Field(None, example="device-123")
+    sender_phone: str | None = Field(None, example="6282324523918")
+    phone_number: str | None = Field(None, example="6282324523918")
+
+    class Config:
+        allow_population_by_field_name = True
+
+
 @app.get("/api/health")
 def healthcheck() -> dict[str, str]:
     return {"status": "ok"}
@@ -96,6 +108,45 @@ def summary() -> dict[str, list[dict[str, Any]]]:
         "registrations": load_json(storage_settings.registrations_path()),
         "notification_logs": load_json(storage_settings.logs_path()),
     }
+
+
+@app.get("/api/onesender-config")
+def get_onesender_config() -> dict[str, Any]:
+    persisted = load_dict(storage_settings.onesender_settings_path())
+    effective = current_settings()
+    return {
+        "source": "file" if persisted else "env",
+        "api_url": effective.api_url,
+        "device_id": effective.device_id,
+        "sender_phone": effective.sender_phone,
+        "token": effective.token,
+    }
+
+
+@app.post("/api/onesender-config")
+def update_onesender_config(payload: OneSenderConfigPayload) -> dict[str, Any]:
+    if not any([payload.api_url, payload.token, payload.device_id, payload.sender_phone, payload.phone_number]):
+        raise HTTPException(status_code=400, detail="Isi minimal satu field konfigurasi Onesender")
+
+    existing = load_dict(storage_settings.onesender_settings_path())
+    data = existing.copy()
+    if payload.api_url:
+        data["api_url"] = payload.api_url
+    if payload.token:
+        data["token"] = payload.token
+    phone = payload.sender_phone or payload.phone_number
+    if phone:
+        data["sender_phone"] = phone
+    if payload.device_id:
+        data["device_id"] = payload.device_id
+
+    persist_settings(data)
+    effective = current_settings()
+    return {"message": "Konfigurasi Onesender disimpan", "data": data, "effective": {
+        "api_url": effective.api_url,
+        "device_id": effective.device_id,
+        "sender_phone": effective.sender_phone,
+    }}
 
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")

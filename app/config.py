@@ -49,6 +49,9 @@ class StorageSettings:
     def registrations_path(self) -> str:
         return os.path.join(self.base_dir, "registrations.json")
 
+    def onesender_settings_path(self) -> str:
+        return os.path.join(self.base_dir, "onesender_settings.json")
+
 
 onesender_settings = OneSenderSettings()
 storage_settings = StorageSettings()

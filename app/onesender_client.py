@@ -7,8 +7,8 @@ from typing import Any
 
 import requests
 
-from app.config import onesender_settings
-from app.storage import load_json, save_json
+from app.config import OneSenderSettings, onesender_settings
+from app.storage import load_dict, load_json, save_dict, save_json
 from app.config import storage_settings
 
 logger = logging.getLogger(__name__)
@@ -32,17 +32,39 @@ def send_whatsapp_message(phone: str, message: str) -> dict[str, Any]:
     See: https://onesender.net/docs/onesender/api/
     """
 
-    base = onesender_settings.api_url.rstrip("/")
+    settings = current_settings()
+    base = settings.api_url.rstrip("/")
     url = f"{base}/messages"
     payload = {
-        "device_id": onesender_settings.device_id,
+        "device_id": settings.device_id,
         "message": message,
         "phone": phone,
     }
     logger.debug("Sending message to %s: %s", phone, payload)
-    response = requests.post(url, json=payload, headers=onesender_settings.headers(), timeout=10)
+    response = requests.post(url, json=payload, headers=settings.headers(), timeout=10)
     response.raise_for_status()
     return response.json()
+
+
+def current_settings() -> OneSenderSettings:
+    """Merge persisted admin overrides with environment defaults."""
+
+    overrides = load_dict(storage_settings.onesender_settings_path())
+    return OneSenderSettings(
+        api_url=overrides.get("api_url", onesender_settings.api_url),
+        token=overrides.get("token", onesender_settings.token),
+        device_id=overrides.get("device_id", onesender_settings.device_id),
+        sender_phone=overrides.get("sender_phone")
+        or overrides.get("phone_number")
+        or onesender_settings.sender_phone,
+    )
+
+
+def persist_settings(settings: dict[str, Any]) -> dict[str, Any]:
+    """Persist Onesender settings provided by an admin panel."""
+
+    save_dict(storage_settings.onesender_settings_path(), settings)
+    return settings
 
 
 def log_notification(entry: dict[str, Any]) -> None:

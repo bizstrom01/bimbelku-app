@@ -116,6 +116,9 @@
         <div class="tile" onclick="scrollToForm('invoice-form')">
           <strong>Tagihan</strong><small>Notifikasi jatuh tempo</small><span class="badge">WA</span>
         </div>
+        <div class="tile" onclick="scrollToForm('onesender-form')">
+          <strong>Konfigurasi Onesender</strong><small>Atur API URL, pengirim & token</small><span class="badge">Admin</span>
+        </div>
         <div class="tile" onclick="loadSummary()">
           <strong>Cek Data Saya</strong><small>Presensi, tagihan, log</small><span class="badge">Refresh</span>
         </div>
@@ -167,6 +170,16 @@
         <label> Jatuh Tempo <input type="datetime-local" required name="due_date" /> </label>
         <label> Link Pembayaran <input name="payment_link" placeholder="https://..." /> </label>
         <button type="submit">Kirim Tagihan ke Wali</button>
+      </form>
+
+      <form id="onesender-form" onsubmit="submitOnesender(event)">
+        <h2>Konfigurasi Onesender (Admin)</h2>
+        <p style="margin:0; color: var(--muted); font-size:14px">Isi manual data gateway WhatsApp: nomor pengirim/Device ID, API URL, dan API Key.</p>
+        <label> Nomor Pengirim / Device ID <input name="sender_phone" placeholder="6282324523918 atau device-123" /> </label>
+        <label> API URL <input name="api_url" placeholder="https://wa5720.oneapi.my.id/api/v1/messages" /> </label>
+        <label> API Key <input name="token" type="password" placeholder="Isi API Key Onesender" /> </label>
+        <label> (Opsional) Device ID khusus <input name="device_id" placeholder="device-123" /> </label>
+        <button type="submit">Simpan Konfigurasi</button>
       </form>
 
       <div class="card" id="response-box" hidden>
@@ -223,6 +236,33 @@
       }
     }
 
+    async function loadOnesender() {
+      try {
+        const res = await fetch(`${API_BASE}/onesender-config`);
+        const data = await res.json();
+        const form = document.getElementById('onesender-form');
+        if (!form) return;
+        form.api_url.value = data.api_url || '';
+        form.token.value = data.token || '';
+        form.sender_phone.value = data.sender_phone || '';
+        form.device_id.value = data.device_id || '';
+      } catch (err) {
+        console.error('Gagal memuat konfigurasi Onesender', err);
+      }
+    }
+
+    async function submitOnesender(event) {
+      event.preventDefault();
+      const form = event.target;
+      const payload = Object.fromEntries(new FormData(form).entries());
+      try {
+        const result = await postJson('/onesender-config', payload);
+        showResponse({ message: 'Konfigurasi Onesender diperbarui', result });
+      } catch (err) {
+        showResponse({ error: err.message });
+      }
+    }
+
     async function submitAttendance(event) {
       event.preventDefault();
       const form = event.target;
@@ -265,6 +305,9 @@
         text.textContent = err.message;
       }
     }
+
+    // Autoload konfigurasi Onesender saat halaman dibuka
+    loadOnesender();
   </script>
 </body>
 </html>

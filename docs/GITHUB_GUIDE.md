@@ -15,6 +15,8 @@ Dokumen ini merangkum cara tercepat menjalankan demo Bimbelku langsung di GitHub
    uvicorn app.web_app:app --host 0.0.0.0 --port 8000
    ```
 4. Di tab **Ports**, publikasikan port 8000 lalu buka URL yang disediakan untuk memakai frontend mobile-friendly.
+5. Untuk menguji dengan data gateway tertentu tanpa mengubah environment variable, buka tile **Konfigurasi Onesender** di
+   halaman utama dan isi Phone number/Device ID, API URL, serta API Key; nilai ini akan tersimpan di `.data/onesender_settings.json`.
 
 ## 2) Codespaces (CLI `gh`)
 Jika lebih suka terminal lokal:

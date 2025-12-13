@@ -38,10 +38,11 @@ Endpoint utama:
 - `POST /api/attendance` – catat presensi & kirim WA ke wali.
 - `POST /api/invoices` – buat tagihan & kirim WA jatuh tempo.
 - `GET /api/summary` – ringkasan presensi, tagihan, registrasi, log notifikasi.
+- `GET/POST /api/onesender-config` – baca/simpan konfigurasi Onesender (API URL, Device ID/nomor pengirim, API Key) secara manual oleh admin.
 - `GET /` – frontend HTML responsif untuk input cepat.
 
 ### Frontend mobile-friendly
-Halaman `static/index.html` meniru menu aplikasi mobile (Cek Data Saya, Pendaftaran, Presensi, Tagihan, Video/Latihan). Semua form memanggil API backend di `/api`. Bisa diakses via browser desktop/mobile ketika server FastAPI berjalan.
+Halaman `static/index.html` meniru menu aplikasi mobile (Cek Data Saya, Pendaftaran, Presensi, Tagihan, Video/Latihan). Semua form memanggil API backend di `/api`. Bisa diakses via browser desktop/mobile ketika server FastAPI berjalan. Admin dapat menyesuaikan `Phone number/Device ID`, `API URL`, dan `API Key` Onesender langsung dari form **Konfigurasi Onesender** tanpa mengubah environment variable; nilai tersebut disimpan ke `.data/onesender_settings.json`.
 
 ## Contoh penggunaan CLI
 Script `app/demo.py` menyediakan tiga sub-perintah:
