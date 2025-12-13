@@ -1,0 +1,44 @@
+"""Attendance recording and WhatsApp notification triggers."""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from app.config import storage_settings
+from app.onesender_client import send_attendance_notification
+from app.storage import load_json, save_json
+
+
+def record_attendance(
+    *,
+    student_id: str,
+    student_name: str,
+    guardian_phone: str,
+    branch: str,
+    class_name: str,
+    status: str,
+    session_time: datetime,
+) -> dict[str, Any]:
+    """Persist an attendance record and notify the guardian via WhatsApp."""
+
+    attendance = load_json(storage_settings.attendance_path())
+    entry = {
+        "student_id": student_id,
+        "student_name": student_name,
+        "branch": branch,
+        "class_name": class_name,
+        "status": status,
+        "session_time": session_time.isoformat(),
+    }
+    attendance.append(entry)
+    save_json(storage_settings.attendance_path(), attendance)
+
+    notification_result = send_attendance_notification(
+        student_name=student_name,
+        guardian_phone=guardian_phone,
+        branch=branch,
+        class_name=class_name,
+        status=status,
+        session_time=session_time,
+    )
+    return {"attendance": entry, "notification": notification_result}
