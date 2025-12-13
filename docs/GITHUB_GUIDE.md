@@ -25,6 +25,8 @@ Jika lebih suka terminal lokal:
 3. Masuk ke shell Codespace: `gh codespace ssh -c <codespace-name>`.
 4. Jalankan perintah yang sama seperti langkah GUI untuk instalasi dependensi dan menjalankan server.
 
+> Jika terminal Codespaces menampilkan `bash: uvicorn: command not found`, jalankan `python -m pip install -r requirements.txt` terlebih dahulu atau gunakan perintah `python -m uvicorn app.web_app:app --host 0.0.0.0 --port 8000` (atau `python -m app.web_app --host 0.0.0.0 --port 8000`) setelah dependensi terpasang.
+
 > **Apa itu `ONESENDER_DEVICE_ID`?** Ini adalah identitas perangkat/nomor WhatsApp yang sudah Anda daftarkan di Onesender. Buka menu **Devices** pada dashboard Onesender dan salin kolom **Device ID**. Pada beberapa akun, dashboard hanya menampilkan kolom **Phone number** tanpa Device ID; dalam kasus ini, isi `ONESENDER_PHONE_NUMBER` (atau `ONESENDER_SENDER_PHONE`) dengan nomor pengirim, dan aplikasi akan memakainya sebagai `device_id`. **Device ID bukan nomor penerima pesan**—nomor penerima tetap nomor WhatsApp wali/orang tua dengan kode negara (contoh `62812xxxx`).
 
 ## 3) GitHub Actions (CI/CD)

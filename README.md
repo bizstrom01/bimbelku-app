@@ -33,6 +33,8 @@ Menjalankan server yang menyediakan REST API dan menyajikan frontend mobile-frie
 uvicorn app.web_app:app --reload --host 0.0.0.0 --port 8000
 ```
 
+> Jika muncul pesan `bash: uvicorn: command not found`, pastikan dependensi sudah diinstal dengan `python -m pip install -r requirements.txt` (atau `pip install -r requirements.txt` di dalam virtual environment). Anda juga bisa menjalankan server dengan `python -m uvicorn app.web_app:app --host 0.0.0.0 --port 8000` atau langsung `python -m app.web_app --host 0.0.0.0 --port 8000` setelah dependensi terpasang.
+
 Endpoint utama:
 - `POST /api/registrations` – pendaftaran siswa.
 - `POST /api/attendance` – catat presensi & kirim WA ke wali.
