@@ -21,6 +21,9 @@ def _format_time(dt: datetime) -> str:
 def send_whatsapp_message(phone: str, message: str) -> dict[str, Any]:
     """Send a text message via Onesender's message API.
 
+    ``phone`` should be the recipient's WhatsApp number in international
+    format without plus (e.g., ``62812xxxx``), not the Device ID.
+
     See: https://onesender.net/docs/onesender/api/
     """
 

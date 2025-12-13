@@ -21,7 +21,7 @@ Jika lebih suka terminal lokal:
 3. Masuk ke shell Codespace: `gh codespace ssh -c <codespace-name>`.
 4. Jalankan perintah yang sama seperti langkah GUI untuk instalasi dependensi dan menjalankan server.
 
-> **Apa itu `ONESENDER_DEVICE_ID`?** Ini adalah identitas perangkat/nomor WhatsApp yang sudah Anda daftarkan di Onesender. Buka menu **Devices** pada dashboard Onesender dan salin kolom **Device ID**. Nilai yang sama juga muncul sebagai `device_id` saat mencoba kirim pesan dari API playground Onesender.
+> **Apa itu `ONESENDER_DEVICE_ID`?** Ini adalah identitas perangkat/nomor WhatsApp yang sudah Anda daftarkan di Onesender. Buka menu **Devices** pada dashboard Onesender dan salin kolom **Device ID**. Nilai yang sama juga muncul sebagai `device_id` saat mencoba kirim pesan dari API playground Onesender. **Device ID bukan nomor penerima pesan**—nomor penerima tetap nomor WhatsApp wali/orang tua dengan kode negara (contoh `62812xxxx`).
 
 ## 3) GitHub Actions (CI/CD)
 Workflow CI sudah ada di `.github/workflows/ci.yml`.
