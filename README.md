@@ -10,7 +10,7 @@ Contoh implementasi sederhana untuk bimbel multi-cabang yang mencatat presensi, 
    ```
 3. Atur environment variable Onesender:
    - `ONESENDER_TOKEN`: token API Anda.
-   - `ONESENDER_DEVICE_ID`: device ID dari dashboard Onesender.
+   - `ONESENDER_DEVICE_ID`: device ID dari dashboard Onesender. Ini adalah identitas perangkat/nomor WhatsApp yang sudah terdaftar di Onesender; salin nilai **Device ID** dari menu **Devices** di dashboard atau dari kolom `device_id` ketika membuat/menguji pesan di Onesender API playground.
    - Opsional: `ONESENDER_API_URL` bila endpoint berbeda, `BIMBELKU_DATA_DIR` untuk lokasi penyimpanan file JSON.
    - Endpoint default sudah disesuaikan ke contoh dashboard Onesender: `https://wa5720.oneapi.my.id/api/v1` dan rute pengiriman memakai `/messages`.
 
