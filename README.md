@@ -79,7 +79,7 @@ Anda bisa memperluas demo ini menjadi backend REST/GraphQL atau worker queue ses
 ## Menjalankan di GitHub
 Ingin mencoba langsung di GitHub? Ada dua opsi praktis:
 
-### 1) GitHub Codespaces
+### 1) GitHub Codespaces (GUI)
 - Klik **Code → Codespaces → Create codespace on main** di repositori.
 - Setelah workspace aktif, jalankan:
   ```bash
@@ -90,10 +90,24 @@ Ingin mencoba langsung di GitHub? Ada dua opsi praktis:
   ```
 - Buka port 8000 lewat tab **Ports** untuk mengakses frontend mobile-friendly di Codespaces browser.
 
-### 2) GitHub Actions (CI)
+### 2) GitHub Codespaces (CLI `gh`)
+- Jika lebih nyaman via terminal lokal, jalankan:
+  ```bash
+  gh auth login
+  gh codespace create -r <org>/<repo> -b main -d standardLinux
+  gh codespace ssh -c <codespace-name>
+  pip install -r requirements.txt
+  export ONESENDER_TOKEN="<api_key>"
+  export ONESENDER_DEVICE_ID="<device_id>"
+  uvicorn app.web_app:app --host 0.0.0.0 --port 8000
+  ```
+
+### 3) GitHub Actions (CI)
 - Workflow `CI` akan otomatis berjalan pada push/PR dan menjalankan `python -m compileall app` dengan Python 3.11.
 - Untuk menguji pengiriman WA di lingkungan Actions, tambahkan secret repo:
   - `ONESENDER_TOKEN`
   - `ONESENDER_DEVICE_ID`
   - Opsional `ONESENDER_API_URL` & `BIMBELKU_DATA_DIR`
 - Anda bisa menyalin workflow ini dan menambah langkah e2e (mis. menjalankan `uvicorn` + tes integrasi) sesuai kebutuhan.
+
+> Panduan lebih rinci tersedia di [`docs/GITHUB_GUIDE.md`](docs/GITHUB_GUIDE.md) termasuk tips verifikasi cepat dan pembersihan Codespace.

@@ -1,0 +1,45 @@
+# Panduan Menjalankan di GitHub
+
+Dokumen ini merangkum cara tercepat menjalankan demo Bimbelku langsung di GitHub, baik dengan **Codespaces** maupun **GitHub Actions**.
+
+## 1) Codespaces (GUI)
+1. Buka repositori di GitHub.
+2. Klik **Code → Codespaces → Create codespace on main**.
+3. Setelah workspace aktif, buka terminal bawaan dan jalankan:
+   ```bash
+   pip install -r requirements.txt
+   export ONESENDER_TOKEN="<api_key>"
+   export ONESENDER_DEVICE_ID="<device_id>"
+   uvicorn app.web_app:app --host 0.0.0.0 --port 8000
+   ```
+4. Di tab **Ports**, publikasikan port 8000 lalu buka URL yang disediakan untuk memakai frontend mobile-friendly.
+
+## 2) Codespaces (CLI `gh`)
+Jika lebih suka terminal lokal:
+1. Pastikan `gh` versi terbaru sudah login: `gh auth login`.
+2. Buat Codespace: `gh codespace create -r <org>/<repo> -b main -d standardLinux`.
+3. Masuk ke shell Codespace: `gh codespace ssh -c <codespace-name>`.
+4. Jalankan perintah yang sama seperti langkah GUI untuk instalasi dependensi dan menjalankan server.
+
+## 3) GitHub Actions (CI/CD)
+Workflow CI sudah ada di `.github/workflows/ci.yml`.
+
+- Berjalan otomatis pada `push`/`pull_request` dan menjalankan `python -m compileall app` dengan Python 3.11.
+- Untuk menguji pengiriman WhatsApp di pipeline, tambahkan secret repo:
+  - `ONESENDER_TOKEN`
+  - `ONESENDER_DEVICE_ID`
+  - Opsional: `ONESENDER_API_URL`, `BIMBELKU_DATA_DIR`
+- Anda dapat menyalin workflow ini dan menambah langkah integrasi (mis. menjalankan `uvicorn` dengan tes HTTP) sesuai kebutuhan.
+
+## 4) Tips verifikasi cepat di Codespaces
+- Cek versi Python: `python --version`
+- Pastikan dependensi terpasang: `pip show fastapi uvicorn onesender-client` (akan menampilkan paket jika sudah terinstal).
+- Uji kompilasi cepat (sama seperti CI):
+  ```bash
+  python -m compileall app
+  ```
+- Jika butuh data sample tanpa WhatsApp, jalankan CLI menu: `python -m app.demo menu` (data disimpan di `.data/`).
+
+## 5) Membersihkan
+- Hentikan server di terminal dengan `Ctrl+C`.
+- Hapus Codespace jika selesai: `gh codespace delete -c <codespace-name>` atau via tab **Codespaces** di GitHub.
