@@ -5,8 +5,11 @@ from datetime import datetime
 from typing import Any
 
 from app.config import storage_settings
+from app.data_store import JsonStore
 from app.onesender_client import send_invoice_notification
-from app.storage import load_json, save_json
+
+
+invoice_store = JsonStore(storage_settings.invoices_path)
 
 
 def create_invoice(
@@ -22,7 +25,6 @@ def create_invoice(
 ) -> dict[str, Any]:
     """Persist an invoice and notify the guardian via WhatsApp."""
 
-    invoices = load_json(storage_settings.invoices_path())
     entry = {
         "invoice_number": invoice_number,
         "student_id": student_id,
@@ -35,8 +37,7 @@ def create_invoice(
         "status": "Belum Lunas",
         "created_at": datetime.utcnow().isoformat(),
     }
-    invoices.append(entry)
-    save_json(storage_settings.invoices_path(), invoices)
+    invoice_store.append(entry)
 
     notification_result = send_invoice_notification(
         student_name=student_name,
@@ -52,7 +53,7 @@ def create_invoice(
 
 
 def list_invoices() -> list[dict[str, Any]]:
-    return load_json(storage_settings.invoices_path())
+    return invoice_store.all()
 
 
 def list_outstanding_invoices() -> list[dict[str, Any]]:
@@ -86,5 +87,5 @@ def send_invoice_reminder(invoice_number: str) -> dict[str, Any]:
     invoice.setdefault("reminders", []).append(
         {"sent_at": datetime.utcnow().isoformat(), "response": result}
     )
-    save_json(storage_settings.invoices_path(), invoices)
+    invoice_store.replace(invoices)
     return {"invoice": invoice, "notification": result}

@@ -5,9 +5,12 @@ from datetime import datetime
 from typing import Any
 
 from app.config import storage_settings
+from app.data_store import JsonStore
 from app.onesender_client import send_attendance_notification
 from app.registration_service import find_student
-from app.storage import load_json, save_json
+
+
+attendance_store = JsonStore(storage_settings.attendance_path)
 
 
 def record_attendance(
@@ -22,7 +25,6 @@ def record_attendance(
     ) -> dict[str, Any]:
     """Persist an attendance record and notify the guardian via WhatsApp."""
 
-    attendance = load_json(storage_settings.attendance_path())
     entry = {
         "student_id": student_id,
         "student_name": student_name,
@@ -31,8 +33,7 @@ def record_attendance(
         "status": status,
         "session_time": session_time.isoformat(),
     }
-    attendance.append(entry)
-    save_json(storage_settings.attendance_path(), attendance)
+    attendance_store.append(entry)
 
     notification_result = send_attendance_notification(
         student_name=student_name,

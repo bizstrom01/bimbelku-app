@@ -5,7 +5,10 @@ from datetime import datetime
 from typing import Any
 
 from app.config import storage_settings
-from app.storage import load_json, save_json
+from app.data_store import JsonStore
+
+
+registrations_store = JsonStore(storage_settings.registrations_path)
 
 
 def _normalize_phone(phone: str) -> str:
@@ -28,38 +31,27 @@ def register_student(
 ) -> dict[str, Any]:
     """Persist a registration entry with timestamp."""
 
-    registrations = load_json(storage_settings.registrations_path())
     normalized_phone = _normalize_phone(guardian_phone)
-    # Update existing student if ID matches, otherwise append.
-    for item in registrations:
-        if item.get("student_id") == student_id:
-            item.update(
-                {
-                    "student_name": student_name,
-                    "guardian_phone": normalized_phone,
-                    "branch": branch,
-                }
-            )
-            item["updated_at"] = datetime.utcnow().isoformat()
-            save_json(storage_settings.registrations_path(), registrations)
-            return item
-
-    entry = {
-        "student_id": student_id,
-        "student_name": student_name,
-        "guardian_phone": normalized_phone,
-        "branch": branch,
-        "registered_at": datetime.utcnow().isoformat(),
-    }
-    registrations.append(entry)
-    save_json(storage_settings.registrations_path(), registrations)
-    return entry
+    return registrations_store.update(
+        matcher=lambda item: item.get("student_id") == student_id,
+        updater=lambda existing: {
+            **existing,
+            "student_id": student_id,
+            "student_name": student_name,
+            "guardian_phone": normalized_phone,
+            "branch": branch,
+            "updated_at": datetime.utcnow().isoformat() if existing else None,
+            "registered_at": existing.get("registered_at")
+            if existing
+            else datetime.utcnow().isoformat(),
+        },
+    )
 
 
 def list_students() -> list[dict[str, Any]]:
     """Return all registered students."""
 
-    return load_json(storage_settings.registrations_path())
+    return registrations_store.all()
 
 
 def find_student(student_id: str) -> dict[str, Any] | None:

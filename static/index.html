@@ -141,7 +141,17 @@
       </div>
     </section>
     <section class="cards" aria-live="polite">
-      <form id="registration-form" onsubmit="submitRegistration(event)">
+      <div class="card" id="flow-card">
+        <h2>Alur Singkat</h2>
+        <ol style="margin:0; padding-left:18px; color: var(--muted); display:grid; gap:4px;">
+          <li>Pastikan konfigurasi Onesender terisi (nomor pengirim, API URL, dan API Key).</li>
+          <li>Daftarkan siswa (otomatis muncul di roster).</li>
+          <li>Guru centang nama di Presensi Checklist untuk kirim notifikasi sekali klik.</li>
+          <li>Admin kirim tagihan atau pengingat Tagihan Nunggak tanpa input ulang data.</li>
+        </ol>
+      </div>
+
+      <form id="registration-form">
         <h2>Daftar Siswa Baru</h2>
         <label> ID Siswa <input required name="student_id" placeholder="std-001" /> </label>
         <label> Nama Siswa <input required name="student_name" placeholder="Budi" /> </label>
@@ -150,7 +160,7 @@
         <button type="submit">Simpan Pendaftaran</button>
       </form>
 
-      <form id="attendance-form" onsubmit="submitAttendance(event)">
+      <form id="attendance-form">
         <h2>Catat Presensi</h2>
         <label> ID Siswa <input required name="student_id" placeholder="std-001" /> </label>
         <label> Nama Siswa <input required name="student_name" placeholder="Budi" /> </label>
@@ -186,7 +196,7 @@
         <div id="roster" class="list"></div>
       </div>
 
-      <form id="invoice-form" onsubmit="submitInvoice(event)">
+      <form id="invoice-form">
         <h2>Buat Tagihan</h2>
         <label> Nomor Invoice <input required name="invoice_number" placeholder="inv-2024-05-001" /> </label>
         <label> ID Siswa <input required name="student_id" placeholder="std-001" /> </label>
@@ -206,7 +216,7 @@
         <div id="outstanding" class="list"></div>
       </div>
 
-      <form id="onesender-form" onsubmit="submitOnesender(event)">
+      <form id="onesender-form">
         <h2>Konfigurasi Onesender (Admin)</h2>
         <p style="margin:0; color: var(--muted); font-size:14px">Isi manual data gateway WhatsApp: nomor pengirim/Device ID, API URL, dan API Key.</p>
         <label> Nomor Pengirim / Device ID <input name="sender_phone" placeholder="6282324523918 atau device-123" /> </label>
@@ -258,18 +268,25 @@
       box.scrollIntoView({ behavior: 'smooth' });
     }
 
-    async function submitRegistration(event) {
-      event.preventDefault();
-      const form = event.target;
-      const payload = Object.fromEntries(new FormData(form).entries());
-      try {
-        const result = await postJson('/registrations', payload);
-        showResponse({ message: 'Registrasi berhasil', result });
-        form.reset();
-        await loadRoster();
-      } catch (err) {
-        showResponse({ error: err.message });
-      }
+    function bindForm(id, path, { transform, message, after } = {}) {
+      const form = document.getElementById(id);
+      if (!form) return;
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const formData = new FormData(form);
+        const basePayload = Object.fromEntries(formData.entries());
+        const payload = transform ? transform(basePayload) : basePayload;
+
+        try {
+          const result = await postJson(path, payload);
+          showResponse({ message: message || 'Sukses', result });
+          form.reset();
+          if (after) await after(result);
+        } catch (err) {
+          showResponse({ error: err.message });
+        }
+      });
     }
 
     async function loadOnesender() {
@@ -284,32 +301,6 @@
         form.device_id.value = data.device_id || '';
       } catch (err) {
         console.error('Gagal memuat konfigurasi Onesender', err);
-      }
-    }
-
-    async function submitOnesender(event) {
-      event.preventDefault();
-      const form = event.target;
-      const payload = Object.fromEntries(new FormData(form).entries());
-      try {
-        const result = await postJson('/onesender-config', payload);
-        showResponse({ message: 'Konfigurasi Onesender diperbarui', result });
-      } catch (err) {
-        showResponse({ error: err.message });
-      }
-    }
-
-    async function submitAttendance(event) {
-      event.preventDefault();
-      const form = event.target;
-      const payload = Object.fromEntries(new FormData(form).entries());
-      payload.amount && (payload.amount = Number(payload.amount));
-      try {
-        const result = await postJson('/attendance', payload);
-        showResponse({ message: 'Presensi tercatat & notifikasi dikirim', result });
-        form.reset();
-      } catch (err) {
-        showResponse({ error: err.message });
       }
     }
 
@@ -370,21 +361,6 @@
       }
     }
 
-    async function submitInvoice(event) {
-      event.preventDefault();
-      const form = event.target;
-      const payload = Object.fromEntries(new FormData(form).entries());
-      payload.amount = Number(payload.amount);
-      try {
-        const result = await postJson('/invoices', payload);
-        showResponse({ message: 'Invoice tersimpan & notifikasi dikirim', result });
-        form.reset();
-        await loadOutstanding();
-      } catch (err) {
-        showResponse({ error: err.message });
-      }
-    }
-
     async function loadOutstanding() {
       try {
         const res = await fetch(`${API_BASE}/invoices/outstanding`);
@@ -430,11 +406,9 @@
       }
 
       try {
-        const results = [];
-        for (const invoiceNumber of selected) {
-          const res = await postJson('/invoices/remind', { invoice_number: invoiceNumber });
-          results.push(res);
-        }
+        const results = await Promise.all(
+          selected.map((invoiceNumber) => postJson('/invoices/remind', { invoice_number: invoiceNumber }))
+        );
         showResponse({ message: 'Pengingat terkirim', results });
       } catch (err) {
         showResponse({ error: err.message });
@@ -456,7 +430,32 @@
       }
     }
 
-    // Autoload konfigurasi Onesender saat halaman dibuka
+    function initForms() {
+      bindForm('registration-form', '/registrations', {
+        message: 'Registrasi berhasil',
+        after: async () => {
+          await loadRoster();
+          await loadSummary();
+        },
+      });
+
+      bindForm('attendance-form', '/attendance', {
+        message: 'Presensi tercatat & notifikasi dikirim',
+      });
+
+      bindForm('invoice-form', '/invoices', {
+        transform: (payload) => ({ ...payload, amount: Number(payload.amount) }),
+        message: 'Invoice tersimpan & notifikasi dikirim',
+        after: loadOutstanding,
+      });
+
+      bindForm('onesender-form', '/onesender-config', {
+        message: 'Konfigurasi Onesender diperbarui',
+      });
+    }
+
+    // Autoload konfigurasi dan data awal saat halaman dibuka
+    initForms();
     loadOnesender();
     loadRoster();
     loadOutstanding();

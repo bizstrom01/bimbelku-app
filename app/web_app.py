@@ -11,17 +11,21 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, validator
 
-from app.attendance_service import record_attendance, record_bulk_attendance
+from app.attendance_service import attendance_store, record_attendance, record_bulk_attendance
 from app.billing_service import (
     create_invoice,
+    invoice_store,
     list_outstanding_invoices,
     send_invoice_reminder,
 )
-from app.config import storage_settings
-from app.onesender_client import current_settings, persist_settings
-from app.registration_service import list_students, register_student
+from app.onesender_client import (
+    current_settings,
+    list_notification_logs,
+    load_saved_settings,
+    persist_settings,
+)
+from app.registration_service import list_students, register_student, registrations_store
 from app.sample_data import ensure_seed_data
-from app.storage import load_dict, load_json
 
 app = FastAPI(title="Bimbelku Backend", version="1.0.0")
 
@@ -145,10 +149,10 @@ def list_students_api() -> list[dict[str, Any]]:
 @app.get("/api/summary")
 def summary() -> dict[str, list[dict[str, Any]]]:
     return {
-        "attendance": load_json(storage_settings.attendance_path()),
-        "invoices": load_json(storage_settings.invoices_path()),
-        "registrations": list_students(),
-        "notification_logs": load_json(storage_settings.logs_path()),
+        "attendance": attendance_store.all(),
+        "invoices": invoice_store.all(),
+        "registrations": registrations_store.all(),
+        "notification_logs": list_notification_logs(),
     }
 
 
@@ -159,7 +163,7 @@ def outstanding_invoices() -> list[dict[str, Any]]:
 
 @app.get("/api/onesender-config")
 def get_onesender_config() -> dict[str, Any]:
-    persisted = load_dict(storage_settings.onesender_settings_path())
+    persisted = load_saved_settings()
     effective = current_settings()
     return {
         "source": "file" if persisted else "env",
@@ -175,8 +179,7 @@ def update_onesender_config(payload: OneSenderConfigPayload) -> dict[str, Any]:
     if not any([payload.api_url, payload.token, payload.device_id, payload.sender_phone, payload.phone_number]):
         raise HTTPException(status_code=400, detail="Isi minimal satu field konfigurasi Onesender")
 
-    existing = load_dict(storage_settings.onesender_settings_path())
-    data = existing.copy()
+    data = load_saved_settings().copy()
     if payload.api_url:
         data["api_url"] = payload.api_url
     if payload.token:

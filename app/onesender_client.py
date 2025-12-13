@@ -8,10 +8,12 @@ from typing import Any
 import requests
 
 from app.config import OneSenderSettings, onesender_settings
-from app.storage import load_dict, load_json, save_dict, save_json
 from app.config import storage_settings
+from app.data_store import DictStore, JsonStore
 
 logger = logging.getLogger(__name__)
+_config_store = DictStore(storage_settings.onesender_settings_path)
+_logs_store = JsonStore(storage_settings.logs_path)
 
 
 def _format_time(dt: datetime) -> str:
@@ -49,7 +51,7 @@ def send_whatsapp_message(phone: str, message: str) -> dict[str, Any]:
 def current_settings() -> OneSenderSettings:
     """Merge persisted admin overrides with environment defaults."""
 
-    overrides = load_dict(storage_settings.onesender_settings_path())
+    overrides = _config_store.load()
     return OneSenderSettings(
         api_url=overrides.get("api_url", onesender_settings.api_url),
         token=overrides.get("token", onesender_settings.token),
@@ -63,14 +65,23 @@ def current_settings() -> OneSenderSettings:
 def persist_settings(settings: dict[str, Any]) -> dict[str, Any]:
     """Persist Onesender settings provided by an admin panel."""
 
-    save_dict(storage_settings.onesender_settings_path(), settings)
-    return settings
+    return _config_store.save(settings)
+
+
+def load_saved_settings() -> dict[str, Any]:
+    """Return raw Onesender settings saved by an admin (or empty when missing)."""
+
+    return _config_store.load()
 
 
 def log_notification(entry: dict[str, Any]) -> None:
-    logs = load_json(storage_settings.logs_path())
-    logs.append(entry)
-    save_json(storage_settings.logs_path(), logs)
+    _logs_store.append(entry)
+
+
+def list_notification_logs() -> list[dict[str, Any]]:
+    """Return notification log entries."""
+
+    return _logs_store.all()
 
 
 def send_attendance_notification(

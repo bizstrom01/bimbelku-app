@@ -2,6 +2,8 @@
 
 Contoh implementasi sederhana untuk bimbel multi-cabang yang mencatat presensi, membuat tagihan, dan mengirim notifikasi WhatsApp via [Onesender](https://documenter.getpostman.com/view/11282121/Uyr8md8U).
 
+> **Apa yang baru:** alur dibuat lebih modern tanpa isian berulang. Data roster/tagihan dummy otomatis tersedia, guru cukup ceklis siswa dari daftar yang sudah ada, dan admin hanya memilih invoice yang belum lunas. Di backend, penyimpanan JSON kini memakai helper `JsonStore/DictStore` agar tidak ada kode pengulangan load/save per layanan.
+
 ## Menjalankan secara lokal
 1. Pastikan Python 3.11+ tersedia.
 2. Instal dependensi:
@@ -49,6 +51,8 @@ Endpoint utama:
 
 ### Frontend mobile-friendly
 Halaman `static/index.html` meniru menu aplikasi mobile (Cek Data Saya, Pendaftaran, Presensi, Tagihan, Video/Latihan). Semua form memanggil API backend di `/api`. Bisa diakses via browser desktop/mobile ketika server FastAPI berjalan. Admin dapat menyesuaikan `Phone number/Device ID`, `API URL`, dan `API Key` Onesender langsung dari form **Konfigurasi Onesender** tanpa mengubah environment variable; nilai tersebut disimpan ke `.data/onesender_settings.json`. Guru tidak perlu mengetik manual: terdapat **Presensi Checklist** untuk memilih siswa terdaftar dan **Tagihan Nunggak** untuk memilih invoice belum lunas lalu mengirim pengingat WA.
+
+Form terhubung ke API melalui helper JavaScript tunggal, sehingga alur pendaftaran, presensi, dan tagihan memakai pola yang sama tanpa logika duplikat. Ringkasan data dan konfigurasi Onesender bisa dimuat ulang dari tile di halaman utama.
 
 Repo otomatis menyiapkan data dummy pertama kali (`.data/*.json`) agar langsung terisi roster siswa dan tagihan belum lunas:
 

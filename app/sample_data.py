@@ -4,7 +4,11 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from app.config import storage_settings
-from app.storage import load_json, save_json
+from app.data_store import JsonStore
+
+
+registrations_store = JsonStore(storage_settings.registrations_path)
+invoices_store = JsonStore(storage_settings.invoices_path)
 
 
 def ensure_seed_data() -> None:
@@ -15,7 +19,7 @@ def ensure_seed_data() -> None:
 
 
 def _seed_registrations() -> None:
-    registrations = load_json(storage_settings.registrations_path())
+    registrations = registrations_store.all()
     if registrations:
         return
 
@@ -37,11 +41,11 @@ def _seed_registrations() -> None:
             },
         ]
     )
-    save_json(storage_settings.registrations_path(), registrations)
+    registrations_store.replace(registrations)
 
 
 def _seed_invoices() -> None:
-    invoices = load_json(storage_settings.invoices_path())
+    invoices = invoices_store.all()
     if invoices:
         return
 
@@ -74,5 +78,5 @@ def _seed_invoices() -> None:
             },
         ]
     )
-    save_json(storage_settings.invoices_path(), invoices)
+    invoices_store.replace(invoices)
 
