@@ -11,11 +11,16 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, validator
 
-from app.attendance_service import record_attendance
-from app.billing_service import create_invoice
+from app.attendance_service import record_attendance, record_bulk_attendance
+from app.billing_service import (
+    create_invoice,
+    list_outstanding_invoices,
+    send_invoice_reminder,
+)
 from app.config import storage_settings
 from app.onesender_client import current_settings, persist_settings
-from app.registration_service import register_student
+from app.registration_service import list_students, register_student
+from app.sample_data import ensure_seed_data
 from app.storage import load_dict, load_json
 
 app = FastAPI(title="Bimbelku Backend", version="1.0.0")
@@ -27,6 +32,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Seed the demo data so the UI has immediate content
+ensure_seed_data()
 
 
 class AttendancePayload(BaseModel):
@@ -74,6 +82,17 @@ class OneSenderConfigPayload(BaseModel):
         allow_population_by_field_name = True
 
 
+class BulkAttendancePayload(BaseModel):
+    student_ids: list[str] = Field(..., example=["STD-001", "STD-002"])
+    status: str = Field("Hadir", example="Hadir")
+    class_name: str = Field("Reguler", example="Matematika Reguler")
+    session_time: datetime | None = Field(None, example="2024-05-18T14:00:00")
+
+
+class InvoiceReminderPayload(BaseModel):
+    invoice_number: str = Field(..., example="INV-001")
+
+
 @app.get("/api/health")
 def healthcheck() -> dict[str, str]:
     return {"status": "ok"}
@@ -87,10 +106,28 @@ def create_attendance(payload: AttendancePayload) -> dict[str, Any]:
         raise HTTPException(status_code=502, detail=str(exc))
 
 
+@app.post("/api/attendance/bulk")
+def bulk_attendance(payload: BulkAttendancePayload) -> dict[str, Any]:
+    try:
+        return record_bulk_attendance(**payload.dict())
+    except requests.RequestException as exc:  # pragma: no cover - network
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
 @app.post("/api/invoices")
 def create_invoice_api(payload: InvoicePayload) -> dict[str, Any]:
     try:
         return create_invoice(**payload.dict())
+    except requests.RequestException as exc:  # pragma: no cover - network
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.post("/api/invoices/remind")
+def remind_invoice(payload: InvoiceReminderPayload) -> dict[str, Any]:
+    try:
+        return send_invoice_reminder(payload.invoice_number)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
     except requests.RequestException as exc:  # pragma: no cover - network
         raise HTTPException(status_code=502, detail=str(exc))
 
@@ -100,14 +137,24 @@ def create_registration(payload: RegistrationPayload) -> dict[str, Any]:
     return register_student(**payload.dict())
 
 
+@app.get("/api/students")
+def list_students_api() -> list[dict[str, Any]]:
+    return list_students()
+
+
 @app.get("/api/summary")
 def summary() -> dict[str, list[dict[str, Any]]]:
     return {
         "attendance": load_json(storage_settings.attendance_path()),
         "invoices": load_json(storage_settings.invoices_path()),
-        "registrations": load_json(storage_settings.registrations_path()),
+        "registrations": list_students(),
         "notification_logs": load_json(storage_settings.logs_path()),
     }
+
+
+@app.get("/api/invoices/outstanding")
+def outstanding_invoices() -> list[dict[str, Any]]:
+    return list_outstanding_invoices()
 
 
 @app.get("/api/onesender-config")

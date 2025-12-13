@@ -38,13 +38,22 @@ uvicorn app.web_app:app --reload --host 0.0.0.0 --port 8000
 Endpoint utama:
 - `POST /api/registrations` – pendaftaran siswa.
 - `POST /api/attendance` – catat presensi & kirim WA ke wali.
+- `POST /api/attendance/bulk` – presensi checklist berdasarkan siswa terdaftar.
 - `POST /api/invoices` – buat tagihan & kirim WA jatuh tempo.
+- `POST /api/invoices/remind` – kirim ulang pengingat WA untuk invoice tertentu.
+- `GET /api/invoices/outstanding` – daftar invoice belum lunas.
+- `GET /api/students` – daftar siswa terdaftar (untuk checklist guru/admin).
 - `GET /api/summary` – ringkasan presensi, tagihan, registrasi, log notifikasi.
 - `GET/POST /api/onesender-config` – baca/simpan konfigurasi Onesender (API URL, Device ID/nomor pengirim, API Key) secara manual oleh admin.
 - `GET /` – frontend HTML responsif untuk input cepat.
 
 ### Frontend mobile-friendly
-Halaman `static/index.html` meniru menu aplikasi mobile (Cek Data Saya, Pendaftaran, Presensi, Tagihan, Video/Latihan). Semua form memanggil API backend di `/api`. Bisa diakses via browser desktop/mobile ketika server FastAPI berjalan. Admin dapat menyesuaikan `Phone number/Device ID`, `API URL`, dan `API Key` Onesender langsung dari form **Konfigurasi Onesender** tanpa mengubah environment variable; nilai tersebut disimpan ke `.data/onesender_settings.json`.
+Halaman `static/index.html` meniru menu aplikasi mobile (Cek Data Saya, Pendaftaran, Presensi, Tagihan, Video/Latihan). Semua form memanggil API backend di `/api`. Bisa diakses via browser desktop/mobile ketika server FastAPI berjalan. Admin dapat menyesuaikan `Phone number/Device ID`, `API URL`, dan `API Key` Onesender langsung dari form **Konfigurasi Onesender** tanpa mengubah environment variable; nilai tersebut disimpan ke `.data/onesender_settings.json`. Guru tidak perlu mengetik manual: terdapat **Presensi Checklist** untuk memilih siswa terdaftar dan **Tagihan Nunggak** untuk memilih invoice belum lunas lalu mengirim pengingat WA.
+
+Repo otomatis menyiapkan data dummy pertama kali (`.data/*.json`) agar langsung terisi roster siswa dan tagihan belum lunas:
+
+- Siswa: `STD-001` (Alya Pratama, 6285359055584) dan `STD-002` (Rafi Ramadhan, 6282225420732).
+- Tagihan belum lunas: `INV-001` dan `INV-002` atas dua siswa di atas.
 
 ## Contoh penggunaan CLI
 Script `app/demo.py` menyediakan tiga sub-perintah:

@@ -95,6 +95,10 @@
       display: grid;
       gap: 4px;
     }
+    .controls { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
+    .list { display: grid; gap: 8px; margin-top: 8px; }
+    .list-item { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 12px; background: #f8fafc; }
+    .list-item small { color: var(--muted); }
     footer { text-align: center; padding: 24px 8px; color: var(--muted); }
     @media (min-width: 900px) { main { grid-template-columns: 2fr 1fr; align-items: start; } }
   </style>
@@ -113,8 +117,14 @@
         <div class="tile" onclick="scrollToForm('attendance-form')">
           <strong>Presensi</strong><small>Kirim notifikasi ke wali</small><span class="badge">Realtime</span>
         </div>
+        <div class="tile" onclick="scrollToForm('attendance-quick')">
+          <strong>Presensi Checklist</strong><small>Pilih siswa terdaftar</small><span class="badge">Guru</span>
+        </div>
         <div class="tile" onclick="scrollToForm('invoice-form')">
           <strong>Tagihan</strong><small>Notifikasi jatuh tempo</small><span class="badge">WA</span>
+        </div>
+        <div class="tile" onclick="scrollToForm('outstanding-card')">
+          <strong>Tagihan Nunggak</strong><small>Pilih & kirim pengingat</small><span class="badge">Admin</span>
         </div>
         <div class="tile" onclick="scrollToForm('onesender-form')">
           <strong>Konfigurasi Onesender</strong><small>Atur API URL, pengirim & token</small><span class="badge">Admin</span>
@@ -159,6 +169,23 @@
         <button type="submit">Kirim Notifikasi Presensi</button>
       </form>
 
+      <div class="card" id="attendance-quick">
+        <h2>Presensi Checklist (Guru)</h2>
+        <p style="margin:0; color: var(--muted); font-size:14px">Pilih siswa terdaftar lalu kirim presensi Hadir sekali klik.</p>
+        <div class="controls">
+          <label> Kelas/Sesi <input id="quick-class" value="Reguler" /> </label>
+          <label> Status
+            <select id="quick-status">
+              <option>Hadir</option>
+              <option>Izin</option>
+              <option>Sakit</option>
+            </select>
+          </label>
+          <button type="button" onclick="sendBulkAttendance()">Kirim Presensi Terpilih</button>
+        </div>
+        <div id="roster" class="list"></div>
+      </div>
+
       <form id="invoice-form" onsubmit="submitInvoice(event)">
         <h2>Buat Tagihan</h2>
         <label> Nomor Invoice <input required name="invoice_number" placeholder="inv-2024-05-001" /> </label>
@@ -171,6 +198,13 @@
         <label> Link Pembayaran <input name="payment_link" placeholder="https://..." /> </label>
         <button type="submit">Kirim Tagihan ke Wali</button>
       </form>
+
+      <div class="card" id="outstanding-card">
+        <h2>Tagihan Nunggak</h2>
+        <p style="margin:0; color: var(--muted); font-size:14px">Checklist siswa yang belum lunas, kirim pengingat WA otomatis.</p>
+        <button type="button" onclick="sendReminders()">Kirim Pengingat untuk Tagihan Terpilih</button>
+        <div id="outstanding" class="list"></div>
+      </div>
 
       <form id="onesender-form" onsubmit="submitOnesender(event)">
         <h2>Konfigurasi Onesender (Admin)</h2>
@@ -199,6 +233,7 @@
 
   <script>
     const API_BASE = '/api';
+    const state = { students: [], outstanding: [] };
 
     function scrollToForm(id) {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -231,6 +266,7 @@
         const result = await postJson('/registrations', payload);
         showResponse({ message: 'Registrasi berhasil', result });
         form.reset();
+        await loadRoster();
       } catch (err) {
         showResponse({ error: err.message });
       }
@@ -277,6 +313,63 @@
       }
     }
 
+    async function loadRoster() {
+      try {
+        const res = await fetch(`${API_BASE}/students`);
+        state.students = await res.json();
+        renderRoster();
+      } catch (err) {
+        console.error('Gagal memuat roster siswa', err);
+      }
+    }
+
+    function renderRoster() {
+      const container = document.getElementById('roster');
+      if (!container) return;
+      if (!state.students.length) {
+        container.innerHTML = '<small>Belum ada siswa terdaftar</small>';
+        return;
+      }
+
+      container.innerHTML = state.students
+        .map(
+          (s) => `
+            <label class="list-item">
+              <input type="checkbox" value="${s.student_id}" />
+              <div>
+                <strong>${s.student_name}</strong><br>
+                <small>${s.student_id} · ${s.branch}</small><br>
+                <small>WA: ${s.guardian_phone || '-'}</small>
+              </div>
+              <span class="badge">Pilih</span>
+            </label>
+          `
+        )
+        .join('');
+    }
+
+    async function sendBulkAttendance() {
+      const container = document.getElementById('roster');
+      if (!container) return;
+      const selected = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map((c) => c.value);
+      if (!selected.length) {
+        showResponse({ error: 'Pilih minimal satu siswa' });
+        return;
+      }
+
+      const payload = {
+        student_ids: selected,
+        status: document.getElementById('quick-status').value,
+        class_name: document.getElementById('quick-class').value || 'Reguler',
+      };
+      try {
+        const result = await postJson('/attendance/bulk', payload);
+        showResponse({ message: 'Presensi checklist diproses', result });
+      } catch (err) {
+        showResponse({ error: err.message });
+      }
+    }
+
     async function submitInvoice(event) {
       event.preventDefault();
       const form = event.target;
@@ -286,6 +379,63 @@
         const result = await postJson('/invoices', payload);
         showResponse({ message: 'Invoice tersimpan & notifikasi dikirim', result });
         form.reset();
+        await loadOutstanding();
+      } catch (err) {
+        showResponse({ error: err.message });
+      }
+    }
+
+    async function loadOutstanding() {
+      try {
+        const res = await fetch(`${API_BASE}/invoices/outstanding`);
+        state.outstanding = await res.json();
+        renderOutstanding();
+      } catch (err) {
+        console.error('Gagal memuat tagihan nunggak', err);
+      }
+    }
+
+    function renderOutstanding() {
+      const container = document.getElementById('outstanding');
+      if (!container) return;
+      if (!state.outstanding.length) {
+        container.innerHTML = '<small>Tidak ada tagihan nunggak</small>';
+        return;
+      }
+
+      container.innerHTML = state.outstanding
+        .map(
+          (inv) => `
+            <label class="list-item">
+              <input type="checkbox" value="${inv.invoice_number}" />
+              <div>
+                <strong>${inv.student_name}</strong> — Rp${Number(inv.amount || 0).toLocaleString('id-ID')}<br>
+                <small>${inv.invoice_number} · Cabang ${inv.branch}</small><br>
+                <small>Jatuh tempo: ${new Date(inv.due_date).toLocaleString('id-ID')}</small>
+              </div>
+              <span class="badge">Belum Lunas</span>
+            </label>
+          `
+        )
+        .join('');
+    }
+
+    async function sendReminders() {
+      const container = document.getElementById('outstanding');
+      if (!container) return;
+      const selected = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map((c) => c.value);
+      if (!selected.length) {
+        showResponse({ error: 'Pilih minimal satu tagihan' });
+        return;
+      }
+
+      try {
+        const results = [];
+        for (const invoiceNumber of selected) {
+          const res = await postJson('/invoices/remind', { invoice_number: invoiceNumber });
+          results.push(res);
+        }
+        showResponse({ message: 'Pengingat terkirim', results });
       } catch (err) {
         showResponse({ error: err.message });
       }
@@ -308,6 +458,8 @@
 
     // Autoload konfigurasi Onesender saat halaman dibuka
     loadOnesender();
+    loadRoster();
+    loadOutstanding();
   </script>
 </body>
 </html>
