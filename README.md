@@ -75,3 +75,25 @@ Perintah di atas akan:
 - **Tagihan**: buat invoice → kirim pengingat jatuh tempo via WhatsApp → log respons API.
 
 Anda bisa memperluas demo ini menjadi backend REST/GraphQL atau worker queue sesuai kebutuhan produksi.
+
+## Menjalankan di GitHub
+Ingin mencoba langsung di GitHub? Ada dua opsi praktis:
+
+### 1) GitHub Codespaces
+- Klik **Code → Codespaces → Create codespace on main** di repositori.
+- Setelah workspace aktif, jalankan:
+  ```bash
+  pip install -r requirements.txt
+  export ONESENDER_TOKEN="<api_key>"
+  export ONESENDER_DEVICE_ID="<device_id>"
+  uvicorn app.web_app:app --host 0.0.0.0 --port 8000
+  ```
+- Buka port 8000 lewat tab **Ports** untuk mengakses frontend mobile-friendly di Codespaces browser.
+
+### 2) GitHub Actions (CI)
+- Workflow `CI` akan otomatis berjalan pada push/PR dan menjalankan `python -m compileall app` dengan Python 3.11.
+- Untuk menguji pengiriman WA di lingkungan Actions, tambahkan secret repo:
+  - `ONESENDER_TOKEN`
+  - `ONESENDER_DEVICE_ID`
+  - Opsional `ONESENDER_API_URL` & `BIMBELKU_DATA_DIR`
+- Anda bisa menyalin workflow ini dan menambah langkah e2e (mis. menjalankan `uvicorn` + tes integrasi) sesuai kebutuhan.
